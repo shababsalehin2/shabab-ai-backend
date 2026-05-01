@@ -85,9 +85,22 @@ app.post('/chat', rateLimit, async (req, res) => {
 
     const data = await response.json();
 
-    if (data.error) {
+        if (data.error) {
       console.error('Groq error:', data.error);
-      return res.status(500).json({ error: data.error.message });
+
+      let userMessage = "Something went wrong. Please try again.";
+
+      // 🔥 Handle rate limit (your main case)
+      if (data.error.message?.includes('Rate limit')) {
+        userMessage = "⚠️ Free usage limit reached. Please wait a moment or upgrade to the paid version.";
+      }
+
+      // Optional: handle quota/billing
+      else if (data.error.message?.toLowerCase().includes('quota')) {
+        userMessage = "⚠️ Free quota exceeded. Please upgrade to the paid version.";
+      }
+
+      return res.status(429).json({ error: userMessage });
     }
 
     const reply = data.choices[0].message.content;
